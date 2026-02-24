@@ -3,6 +3,7 @@ package com.example.app;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -49,6 +50,15 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        Intent intent1 = getIntent();
+        Uri data = intent1.getData();
+        if (data != null && "yourapp".equals(data.getScheme())) {
+            String host = data.getHost(); // sẽ là "payment-success"
+            if ("payment-success".equals(host)) {
+                Toast.makeText(this, "Thanh toán MoMo thành công!", Toast.LENGTH_SHORT).show();
+            }
+        }
 
         recyclerView = findViewById(R.id.recyclerView);
         recyclerViewSearch = findViewById(R.id.recyclerViewSearch);
@@ -104,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
 
         int userId = getSharedPreferences("MyAppPrefs", MODE_PRIVATE).getInt("userId", -1);
         if (userId != -1) {
-            loadCartCount(userId); // ✅ gọi lần đầu khi mở app
+            loadCartCount(userId); // gọi lần đầu khi mở app
         }
     }
 
@@ -113,12 +123,12 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         int userId = getSharedPreferences("MyAppPrefs", MODE_PRIVATE).getInt("userId", -1);
         if (userId != -1) {
-            loadCartCount(userId); // ✅ cập nhật mỗi khi quay lại MainActivity
+            loadCartCount(userId); // cập nhật mỗi khi quay lại MainActivity
         }
     }
 
     private void loadCartCount(int maKH) {
-        String url = "http://192.168.1.129:3000/api/giohang/" + maKH;
+        String url = "http://192.168.43.30:3000/api/giohang/" + maKH;
         RequestQueue queue = Volley.newRequestQueue(this);
 
         JsonArrayRequest request = new JsonArrayRequest(Request.Method.GET, url, null,
@@ -147,4 +157,5 @@ public class MainActivity extends AppCompatActivity {
 
         queue.add(request);
     }
+
 }

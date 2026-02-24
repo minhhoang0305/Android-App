@@ -9,16 +9,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 public class WebViewActivity extends AppCompatActivity {
     WebView webView;
-    private final String returnUrl = "http://192.168.1.129:3000/api/handleVNPayReturn";
-    private final String momoReturnUrl = "http://192.168.1.129:3000/api/momo_return";
+    private final String momoReturnUrl = "http://192.168.43.30:3000/api/momo_return";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,23 +24,16 @@ public class WebViewActivity extends AppCompatActivity {
         String url = getIntent().getStringExtra("paymentUrl");
 
         webView.getSettings().setJavaScriptEnabled(true);
-        webView.setWebViewClient(new WebViewClient(){
+        webView.setWebViewClient(new WebViewClient() {
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                String url = request.getUrl().toString();
                 Log.d("WebViewURL", url);
-                if (url.contains(returnUrl)) {
-                    handleVNPayReturn(url);
-                    return true;
-                }
 
-                // ✅ Xử lý callback từ MoMo
-                else if (url.contains(momoReturnUrl)) {
+                if (url.contains(momoReturnUrl)) {
                     handleMoMoReturn(url);
                     return true;
-                }
-
-                // ✅ Xử lý scheme momo:// để mở app MoMo
-                else if (url.startsWith("momo://")) {
+                } else if (url.startsWith("momo://")) {
                     try {
                         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                         startActivity(intent);
@@ -61,10 +49,6 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.loadUrl(url);
     }
-    private void handleVNPayReturn(String url) {
-        boolean success = url.contains("vnp_ResponseCode=00");
-        returnResult(success);
-    }
 
     private void handleMoMoReturn(String url) {
         boolean success = url.contains("resultCode=0");
@@ -72,9 +56,17 @@ public class WebViewActivity extends AppCompatActivity {
     }
 
     private void returnResult(boolean success) {
+        // Trả kết quả cho CheckOutActivity
         Intent result = new Intent();
         result.putExtra("paymentSuccess", success);
-        setResult(success ? RESULT_OK : RESULT_CANCELED, result);
+        setResult(RESULT_OK, result);
+
+        if (success) {
+            Toast.makeText(this, "Thanh toán thành công!", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Thanh toán thất bại hoặc bị huỷ!", Toast.LENGTH_SHORT).show();
+        }
+
         finish();
     }
 }

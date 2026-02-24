@@ -1,5 +1,7 @@
 package com.example.app;
 
+import static androidx.activity.result.ActivityResultCallerKt.registerForActivityResult;
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -9,6 +11,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.android.volley.DefaultRetryPolicy;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
@@ -38,6 +41,7 @@ public class CheckOutActivity extends AppCompatActivity {
     private List<SanPhamCart> cartList = new ArrayList<>();
     private int maKH = -1;
     private int totalPrice = 0;
+    private int totalQuantity = 0;
 
     //  launcher thay cho startActivityForResult
     private ActivityResultLauncher<Intent> vnPayLauncher;
@@ -72,6 +76,7 @@ public class CheckOutActivity extends AppCompatActivity {
                         boolean success = data.getBooleanExtra("paymentSuccess", false);
                         if (success) {
                             Toast.makeText(this, "Thanh toán thành công!", Toast.LENGTH_LONG).show();
+                            clearCartAfterPayment();
                             startActivity(new Intent(this, MainActivity.class));
                             finish();
                         }
@@ -89,10 +94,9 @@ public class CheckOutActivity extends AppCompatActivity {
         }
 
         calculateTotal();
+        calulateItem();
 
-        if (selectedId == R.id.radioVNPay) {
-            createVNPayUrlAndOpen();
-        }else if (selectedId == R.id.radioMoMo) {
+        if (selectedId == R.id.radioMoMo) {
             createMoMoUrlAndOpen();
         } else {
             thanhToan("COD");
@@ -106,56 +110,25 @@ public class CheckOutActivity extends AppCompatActivity {
         }
     }
 
+    private void calulateItem(){
+        for (SanPhamCart item : cartList) {
+            totalQuantity += item.getSoLuong();
+        }
+    }
+
     private String formatCurrency(int amount) {
         return String.format("%,d VNĐ", amount).replace(",", ".");
     }
 
-    private void createVNPayUrlAndOpen() {
-        String url = "http://192.168.1.129:3000/api/create_payment_url/" + maKH;
-
-        JSONObject body = new JSONObject();
-        try {
-            body.put("amount", totalPrice);
-            body.put("orderInfo", "Thanh toan don hang " + maKH);
-            body.put("bankCode", "");
-        } catch (Exception e) {
-            e.printStackTrace();
-            return;
-        }
-
-        JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.POST, url, body,
-                response -> {
-                    try {
-                        String paymentUrl = response.getString("data");
-                        if (!paymentUrl.isEmpty()) {
-                            Intent intent = new Intent(CheckOutActivity.this, WebViewActivity.class);
-                            intent.putExtra("paymentUrl", paymentUrl);
-                            vnPayLauncher.launch(intent);  // thay đổi
-                        } else {
-                            Toast.makeText(this, "Không lấy được URL thanh toán", Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (Exception e) {
-                        Log.e("VNPayError", "Lỗi phản hồi từ server", e);
-                        Toast.makeText(this, "Lỗi phản hồi từ server", Toast.LENGTH_SHORT).show();
-                    }
-                },
-                error -> {
-                    Log.e("VNPay", "Lỗi gọi API VNPay", error);
-                    Toast.makeText(this, "Lỗi gọi API VNPay", Toast.LENGTH_SHORT).show();
-                }
-        );
-
-        Volley.newRequestQueue(this).add(request);
-        Log.d("VNPayAmount", "amount = " + totalPrice + ", type = " + ((Object) totalPrice).getClass().getSimpleName());
-    }
 
     private void createMoMoUrlAndOpen() {
-        String url = "http://192.168.1.129:3000/api/create_momo_payment/ " + maKH;
+        String url = "http://192.168.43.30:3000/api/create_momo_payment/" + maKH;
+
 
         JSONObject body = new JSONObject();
         try {
             body.put("amount", totalPrice);
+            body.put("sl",totalQuantity);
             body.put("orderInfo", "ThanhToan-" + maKH);  // để backend tách mã KH
         } catch (Exception e) {
             e.printStackTrace();
@@ -184,12 +157,16 @@ public class CheckOutActivity extends AppCompatActivity {
                     Toast.makeText(this, "Lỗi gọi API MoMo", Toast.LENGTH_SHORT).show();
                 }
         );
-
+        request.setRetryPolicy(new DefaultRetryPolicy(
+                10000, // 10 giây
+                DefaultRetryPolicy.DEFAULT_MAX_RETRIES,
+                DefaultRetryPolicy.DEFAULT_BACKOFF_MULT
+        ));
         Volley.newRequestQueue(this).add(request);
     }
 
     private void thanhToan(String method) {
-        String url = "http://192.168.1.129:3000/api/thanhToanApi/" + maKH;
+        String url = "http://192.168.43.30:3000/api/thanhToanApi/" + maKH;
 
         JSONObject body = new JSONObject();
         try {
@@ -221,7 +198,7 @@ public class CheckOutActivity extends AppCompatActivity {
         Volley.newRequestQueue(this).add(request);
     }
     private void clearCartAfterPayment() {
-        String url = "http://192.168.1.129:3000/api/giohang/clear/" + maKH;
+        String url = "http://192.168.43.30:3000/api/giohang/clear/" + maKH;
 
         JsonObjectRequest request = new JsonObjectRequest(Request.Method.DELETE, url, null,
                 response -> {

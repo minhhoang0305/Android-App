@@ -26,7 +26,8 @@ public class dangky extends AppCompatActivity {
     RequestQueue requestQueue;
 
     private static final String TAG = "RegisterActivity";
-    private static final String API_URL = "http://192.168.1.129:3000/api/registerApi";
+
+    private static final String API_URL = "http://192.168.43.30:3000/api/registerApi";
 
     @SuppressLint("MissingInflatedId")
     @Override
@@ -59,7 +60,6 @@ public class dangky extends AppCompatActivity {
         String passWord2 = etMk2.getText().toString().trim();
         String sex = GT.getText().toString().trim();
 
-        // Kiểm tra đầu vào
         if (hoTen.isEmpty() || diaChi.isEmpty() || SDT.isEmpty() || email.isEmpty()
                 || passWord.isEmpty() || passWord2.isEmpty() || sex.isEmpty()) {
             Toast.makeText(this, "Vui lòng nhập đầy đủ thông tin", Toast.LENGTH_SHORT).show();
@@ -71,7 +71,6 @@ public class dangky extends AppCompatActivity {
             return;
         }
 
-        // Tạo JSON dữ liệu
         try {
             JSONObject dangkydata = new JSONObject();
             dangkydata.put("hoten", hoTen);
@@ -80,7 +79,6 @@ public class dangky extends AppCompatActivity {
             dangkydata.put("email", email);
             dangkydata.put("passWord", passWord);
             dangkydata.put("sex", sex);
-
             JsonObjectRequest request = new JsonObjectRequest(
                     Request.Method.POST,
                     API_URL,
@@ -97,13 +95,17 @@ public class dangky extends AppCompatActivity {
                                 Toast.makeText(this, "Đăng ký thất bại", Toast.LENGTH_SHORT).show();
                             }
                         } catch (JSONException e) {
-                            Log.e(TAG, "Lỗi JSON khi phân tích phản hồi: " + e.getMessage());
-                            Toast.makeText(this, "Lỗi phân tích phản hồi từ server", Toast.LENGTH_SHORT).show();
+                            Log.e(TAG, "Lỗi JSON phản hồi: " + e.getMessage());
+                            Toast.makeText(this, "Phân tích phản hồi thất bại", Toast.LENGTH_SHORT).show();
                         }
                     },
                     error -> {
-                        Log.e(TAG, "Lỗi mạng hoặc server: " + error.toString());
-                        Toast.makeText(this, "Không thể kết nối tới server", Toast.LENGTH_SHORT).show();
+                        if (error.networkResponse != null && error.networkResponse.statusCode == 409) {
+                            Toast.makeText(this, "Email đã được sử dụng. Vui lòng dùng email khác.", Toast.LENGTH_LONG).show();
+                        } else {
+                            Log.e(TAG, "Lỗi kết nối: " + error.toString());
+                            Toast.makeText(this, "Không thể kết nối tới server", Toast.LENGTH_SHORT).show();
+                        }
                     }
             );
 
@@ -111,7 +113,7 @@ public class dangky extends AppCompatActivity {
 
         } catch (JSONException e) {
             e.printStackTrace();
-            Toast.makeText(this, "Lỗi tạo dữ liệu JSON để gửi đi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Lỗi tạo JSON để gửi", Toast.LENGTH_SHORT).show();
         }
     }
 }

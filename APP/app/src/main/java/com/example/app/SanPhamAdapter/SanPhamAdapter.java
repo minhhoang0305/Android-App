@@ -41,7 +41,7 @@ public class SanPhamAdapter extends RecyclerView.Adapter<SanPhamAdapter.ViewHold
         String giaFormatted = String.format("%,d", sp.getGia()).replace(',', '.') + " VNĐ";
         holder.txtGia.setText(giaFormatted);
 
-        String imageUrl = "http://192.168.1.129:3000/img/" + sp.getHinhAnh();
+        String imageUrl = "http://192.168.43.30:3000/img/" + sp.getHinhAnh();
         Glide.with(context)
                 .load(imageUrl)
                 .placeholder(R.drawable.left)
